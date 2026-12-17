@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tabi · GPS</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;font:17px/1.5 system-ui,-apple-system,sans-serif;background:light-dark(#fff,#121316);color:light-dark(#16181d,#ecebe7);text-align:center;padding:24px;box-sizing:border-box}
+h1{font-size:28px;margin:0 0 6px}h1 span{color:#d9381e}
+p{margin:6px 0;color:light-dark(#6b6f78,#9a9ca3)}
+.dot{width:72px;height:72px;border-radius:50%;background:#d9381e;margin:0 auto 18px;animation:p 1.4s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgb(217 56 30/.5)}100%{box-shadow:0 0 0 28px rgb(217 56 30/0)}}
+button,a{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border-radius:14px;border:0;background:#d9381e;color:#fff;font:inherit;font-weight:600;text-decoration:none;margin-top:14px}
+#c{font-size:20px;font-weight:700;color:inherit;margin-top:10px}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="dot"></div>
+  <h1>Tabi <span>旅</span></h1>
+  <p id="s">Cerco la tua posizione…</p>
+  <p id="c"></p>
+  <div id="b"></div>
+</main>
+<script>
+const TABI='https://claude.ai/artifact/6FKZdZXZGCXF4yVnzWiRrH';
+const mode=location.hash==='#m'?'m':'c';
+const s=document.getElementById('s'),c=document.getElementById('c'),b=document.getElementById('b');
+function back(lat,lng){
+  const h='#pos'+mode+'-'+Math.round(lat*1e6)+'-'+Math.round(lng*1e6);
+  c.textContent=lat.toFixed(5)+', '+lng.toFixed(5);
+  s.textContent='Trovata! Torno su Tabi…';
+  const a=document.createElement('a');a.href=TABI+h;a.textContent='Torna a Tabi';b.replaceChildren(a);
+  try{navigator.clipboard.writeText(lat.toFixed(6)+', '+lng.toFixed(6))}catch(e){}
+  setTimeout(()=>location.replace(TABI+h),600);
+}
+function find(){
+  if(!navigator.geolocation){s.textContent='Questo browser non dà la posizione.';return}
+  s.textContent='Cerco la tua posizione…';b.replaceChildren();
+  navigator.geolocation.getCurrentPosition(p=>back(p.coords.latitude,p.coords.longitude),e=>{
+    s.textContent=e.code===1?'Serve il permesso alla posizione: consentilo e riprova.':'Non riesco a trovarti, riprova all\'aperto.';
+    const r=document.createElement('button');r.textContent='Riprova';r.onclick=find;b.replaceChildren(r);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+find();
+</script>
+</body>
+</html>
