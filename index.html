@@ -10,38 +10,48 @@ body{margin:0;min-height:100dvh;display:grid;place-items:center;font:17px/1.5 sy
 h1{font-size:28px;margin:0 0 6px}h1 span{color:#d9381e}
 p{margin:6px 0;color:light-dark(#6b6f78,#9a9ca3)}
 .dot{width:72px;height:72px;border-radius:50%;background:#d9381e;margin:0 auto 18px;animation:p 1.4s infinite}
+.dot.ok{animation:none;background:#2a9d5c}
 @keyframes p{0%{box-shadow:0 0 0 0 rgb(217 56 30/.5)}100%{box-shadow:0 0 0 28px rgb(217 56 30/0)}}
-button,a{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border-radius:14px;border:0;background:#d9381e;color:#fff;font:inherit;font-weight:600;text-decoration:none;margin-top:14px}
-#c{font-size:20px;font-weight:700;color:inherit;margin-top:10px}
+button{display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px;border-radius:16px;border:0;background:#d9381e;color:#fff;font:inherit;font-size:19px;font-weight:700;margin-top:16px;min-width:240px}
+a{color:light-dark(#6b6f78,#9a9ca3);font-size:14px;display:inline-block;margin-top:22px}
+#c{font-size:22px;font-weight:700;color:inherit;margin-top:10px}
+#h{font-size:16px;max-width:320px;margin:14px auto 0}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="dot"></div>
+  <div class="dot" id="d"></div>
   <h1>Tabi <span>旅</span></h1>
   <p id="s">Cerco la tua posizione…</p>
   <p id="c"></p>
   <div id="b"></div>
+  <p id="h"></p>
+  <div id="r"></div>
 </main>
 <script>
 const TABI='https://claude.ai/artifact/6FKZdZXZGCXF4yVnzWiRrH';
-const mode=location.hash==='#m'?'m':'c';
-const s=document.getElementById('s'),c=document.getElementById('c'),b=document.getElementById('b');
-function back(lat,lng){
-  const h='#pos'+mode+'-'+Math.round(lat*1e6)+'-'+Math.round(lng*1e6);
-  c.textContent=lat.toFixed(5)+', '+lng.toFixed(5);
-  s.textContent='Trovata! Torno su Tabi…';
-  const a=document.createElement('a');a.href=TABI+h;a.textContent='Torna a Tabi';b.replaceChildren(a);
-  try{navigator.clipboard.writeText(lat.toFixed(6)+', '+lng.toFixed(6))}catch(e){}
-  setTimeout(()=>location.replace(TABI+h),600);
+const hash=location.hash.slice(1);
+const mode=hash.startsWith('m')?'m':'c', redirect=hash.endsWith('r');
+const $=i=>document.getElementById(i);
+function done(lat,lng){
+  const txt=lat.toFixed(6)+', '+lng.toFixed(6), link=TABI+'#pos'+mode+'-'+Math.round(lat*1e6)+'-'+Math.round(lng*1e6);
+  $('d').classList.add('ok');$('c').textContent=txt;
+  if(redirect){$('s').textContent='Trovata! Torno su Tabi…';setTimeout(()=>location.replace(link),500);return}
+  $('s').textContent='Trovata!';
+  const b=document.createElement('button');b.textContent='Copia posizione';
+  const ok=()=>{b.textContent='Copiata ✓';$('h').textContent='Ora torna su Tabi con il tasto indietro (o chiudi questa scheda) e incolla: si invia da sola.'};
+  b.onclick=()=>{navigator.clipboard?.writeText(txt).then(ok,()=>{$('h').textContent='Tieni premuto sui numeri qui sopra e copiali, poi torna su Tabi.'})};
+  $('b').replaceChildren(b);
+  navigator.clipboard?.writeText(txt).then(ok,()=>{$('h').textContent='Tocca il pulsante per copiarla, poi torna su Tabi con il tasto indietro.'});
+  const a=document.createElement('a');a.href=link;a.textContent='Oppure riapri Tabi da qui (può aprire un\'altra finestra)';$('r').replaceChildren(a);
 }
 function find(){
-  if(!navigator.geolocation){s.textContent='Questo browser non dà la posizione.';return}
-  s.textContent='Cerco la tua posizione…';b.replaceChildren();
-  navigator.geolocation.getCurrentPosition(p=>back(p.coords.latitude,p.coords.longitude),e=>{
-    s.textContent=e.code===1?'Serve il permesso alla posizione: consentilo e riprova.':'Non riesco a trovarti, riprova all\'aperto.';
-    const r=document.createElement('button');r.textContent='Riprova';r.onclick=find;b.replaceChildren(r);
+  if(!navigator.geolocation){$('s').textContent='Questo browser non dà la posizione.';return}
+  $('s').textContent='Cerco la tua posizione…';$('b').replaceChildren();
+  navigator.geolocation.getCurrentPosition(p=>done(p.coords.latitude,p.coords.longitude),e=>{
+    $('s').textContent=e.code===1?'Serve il permesso alla posizione: consentilo e riprova.':'Non riesco a trovarti, riprova all\'aperto.';
+    const r=document.createElement('button');r.textContent='Riprova';r.onclick=find;$('b').replaceChildren(r);
   },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 find();
